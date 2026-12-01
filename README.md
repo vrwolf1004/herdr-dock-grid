@@ -14,6 +14,16 @@ occupancy state, and the cleanup logic in one place.
 herdr plugin install vrwolf1004/herdr-dock-grid
 ```
 
+## herdr-app
+
+The same functions are available as a herdr-app mod in `herdr-app/mods/dock-grid/`.
+
+1. Copy `herdr-app/mods/dock-grid` to `~/.config/herdr-app/mods/dock-grid`.
+2. Edit `DOCK_CLI` in its `main.js` to this repo's absolute path to `src/dock_cli.py`.
+3. Open the command palette and choose "Dock grid: open".
+
+The mod runs `src/dock_cli.py` with `python`, so Python 3.9 or later must be on PATH. It reads the standalone herdr server's state, so it shows docks for the standalone herdr install.
+
 ## Actions
 
 | Action | What it does |
