@@ -1,4 +1,4 @@
-"""원본 공용 모듈과 플러그인 저장소의 복사본이 바이트 단위로 같은지 확인한다.
+"""원본 공용 모듈과 플러그인 저장소의 복사본이 같은지 확인한다 (줄 끝 CRLF/LF 차이는 무시).
 
 사용: python tools/check_copies.py [--origin 원본 폴더] [--root 상위 폴더]
   --root 아래의 일곱 저장소에서 SHARED_FILES 를 찾아 원본과 비교한다 (기본: 이 저장소의 부모 폴더).
@@ -15,7 +15,14 @@ COPY_REPOS = [
     "herdr-radio", "herdr-ai-feedbag", "herdr-stockpulse",
 ]
 SHARED_FILES = ["src/dock_layout.py", "src/herdr_api.py"]
+# 일부 저장소는 Python 소스를 하위 폴더에 둔다
+REPO_SUBDIRS = {"herdr-talk": "python"}
 SAME, DIFFERENT, MISSING = "같음", "다름", "없음"
+
+
+def _normalized(path):
+    """git 의 줄 끝 변환으로 CRLF 와 LF 가 섞여도 같은 내용으로 본다."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
 
 
 def compare(origin, parent, repos=COPY_REPOS, files=SHARED_FILES):
@@ -23,10 +30,10 @@ def compare(origin, parent, repos=COPY_REPOS, files=SHARED_FILES):
     rows = []
     for repo in repos:
         for name in files:
-            copy = parent / repo / name
+            copy = parent / repo / REPO_SUBDIRS.get(repo, "") / name
             if not copy.is_file():
                 status = MISSING
-            elif copy.read_bytes() == (origin / name).read_bytes():
+            elif _normalized(copy) == _normalized(origin / name):
                 status = SAME
             else:
                 status = DIFFERENT

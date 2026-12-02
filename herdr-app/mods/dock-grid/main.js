@@ -79,14 +79,16 @@ export default class DockGrid extends View {
       // live = accent, registered = foreground, empty = muted (dim, so the empty map still reads).
       const room = (i) => {
         const d = this.rows?.[i];
-        const fill = d?.live ? t.accent : t.foreground;
-        return div().size(24).rounded(3).bg(fill).opacity(d?.live ? 1 : d?.registered ? 0.8 : 0.3);
+        // Live rooms glow in the accent colour; empty ones are a faint outline so the layout still reads.
+        return d?.live
+          ? div().size(23).rounded(5).bg(t.accent).shadow_md()
+          : div().size(23).rounded(5).bg(t.foreground).opacity(d?.registered ? 0.55 : 0.12);
       };
       // Herdr already draws the frame around a floating block, so the icon adds no box of its own.
       const body = file
-        ? image(file)
-        : v_flex().gap(4).children([0, 2].map((r) => h_flex().gap(4).children([room(r), room(r + 1)])));
-      return div().id("dock-grid-icon").w(64).h(64).p(8).bg(t.popover)
+        ? image(file).rounded(12)
+        : v_flex().gap(2).children([0, 2].map((r) => h_flex().gap(2).children([room(r), room(r + 1)])));
+      return div().id("dock-grid-icon").w(64).h(64).p(8).rounded(14).bg(t.popover).border(1).border_color(t.border)
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation()) // stops the window from being dragged
         .on_click((_e, cx) => { this.collapsed = false; cx.notify(); })
         .child(body);

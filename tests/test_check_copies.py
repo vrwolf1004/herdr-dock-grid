@@ -34,7 +34,7 @@ class CheckCopiesTest(unittest.TestCase):
 
     def make_copy(self, repo, dock_text=None, api_text=None):
         """복사본 저장소를 만든다. None 이면 그 파일을 만들지 않는다 (없음 상태)."""
-        base = self.root / repo
+        base = self.root / repo / check_copies.REPO_SUBDIRS.get(repo, "")
         if dock_text is not None:
             self.write(base, "src/dock_layout.py", dock_text)
         if api_text is not None:
@@ -55,6 +55,13 @@ class CheckCopiesTest(unittest.TestCase):
         differing = [(repo, name) for repo, name, status in rows if status == check_copies.DIFFERENT]
         self.assertEqual(differing, [("herdr-talk", "src/dock_layout.py")])
         self.assertEqual(self.run_main(), 1)
+
+    def test_line_ending_difference_is_not_a_difference(self):
+        for repo in check_copies.COPY_REPOS:
+            self.make_copy(repo, "print('origin')\r\n", "print('api')\n")
+        rows = check_copies.compare(self.origin, self.root)
+        self.assertTrue(all(status == check_copies.SAME for _, _, status in rows))
+        self.assertEqual(self.run_main(), 0)
 
     def test_missing_file_is_reported_and_gives_one(self):
         for repo in check_copies.COPY_REPOS:
