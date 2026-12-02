@@ -161,15 +161,16 @@ def try_request(method, params):
 
 def installed_plugin_path(plugin_id):
     """herdr plugin list 에서 활성화된 local plugin 의 폴더. 없거나 비활성이거나 GitHub 설치본이면 None."""
-    try:
-        completed = subprocess.run(
-            [herdr_bin(), "plugin", "list"],
-            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-    except OSError:
-        return None
+    with tempfile.TemporaryFile() as out:  # cli() 와 같은 이유로 파이프 대신 임시 파일을 쓴다
+        try:
+            subprocess.run([herdr_bin(), "plugin", "list"], stdin=subprocess.DEVNULL, stdout=out,
+                           stderr=subprocess.DEVNULL, timeout=cli_timeout())
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        out.seek(0)
+        listing = out.read().decode("utf-8", errors="replace")
     pattern = re.compile(r"^- " + re.escape(plugin_id) + r" \(.*\) enabled \[local:(.+)\]$")
-    for line in completed.stdout.splitlines():
+    for line in listing.splitlines():
         match = pattern.match(line.strip())
         if match:
             return match.group(1)
