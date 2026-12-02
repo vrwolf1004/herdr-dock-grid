@@ -35,6 +35,7 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 
 ## 문서
 
+- [docs/mod-usage.ko.md](docs/mod-usage.ko.md): herdr-app mod 사용법 (미니맵, 카드, mod 아이콘과 이름)
 - [docs/design-install-order.md](docs/design-install-order.md): 설치와 실행 순서, marker 기준 규칙
 - [docs/design-multi-dock.md](docs/design-multi-dock.md): 여러 도크 워크스페이스
 - [docs/migration-guide.md](docs/migration-guide.md): 각 플러그인을 이 모듈로 옮기는 방법

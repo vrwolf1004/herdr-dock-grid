@@ -16,13 +16,12 @@ herdr plugin install vrwolf1004/herdr-dock-grid
 
 ## herdr-app
 
-The same functions are available as a herdr-app mod in `herdr-app/mods/dock-grid/`.
+The dock view is also available as a herdr-app mod in `herdr-app/mods/dock-grid/`. It shows the docks as a 2x2 minimap, lists the installed `herdr-*` mods, and lets you change each mod's icon and name.
 
 1. Copy `herdr-app/mods/dock-grid` to `~/.config/herdr-app/mods/dock-grid`.
-2. Edit `DOCK_CLI` in its `main.js` to this repo's absolute path to `src/dock_cli.py`.
-3. Open the command palette and choose "Dock grid: open".
+2. Open the command palette and choose "Dock grid: open".
 
-The mod runs `src/dock_cli.py` with `python`, so Python 3.9 or later must be on PATH. It reads the standalone herdr server's state, so it shows docks for the standalone herdr install.
+The mod reads the docks from `herdr-app ls`, so it works without the standalone herdr server. It does not run `src/dock_cli.py`. Usage is in [docs/mod-usage.md](docs/mod-usage.md) ([한국어](docs/mod-usage.ko.md)).
 
 ## Actions
 
@@ -46,6 +45,7 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 
 ## Documentation
 
+- [docs/mod-usage.md](docs/mod-usage.md): herdr-app mod usage (minimap, card, mod icons and names) ([한국어](docs/mod-usage.ko.md))
 - [docs/design-install-order.md](docs/design-install-order.md): install and start order, marker-based rules
 - [docs/design-multi-dock.md](docs/design-multi-dock.md): multiple dock workspaces
 - [docs/migration-guide.md](docs/migration-guide.md): moving each plugin to this module
