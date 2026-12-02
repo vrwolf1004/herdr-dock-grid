@@ -1,8 +1,4 @@
 {
   "place": "none",
-  "title": "Dock grid",
-  "overlay": { "kind": "popup", "width": 560, "height": 420 },
-  "palette": [
-    { "title": "Dock grid: open", "command": "mod.open", "args": { "name": "dock-grid" }, "words": "dock grid list reset snapshot" }
-  ]
+  "title": "Dock grid"
 }
