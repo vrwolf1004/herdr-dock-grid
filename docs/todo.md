@@ -156,3 +156,7 @@ herdr-app 에서 도크를 보여 주는 mod(미니맵 아이콘 + 카드)의 �
 - **개선안**: `herdr_api.cli` 와 `herdr_api.request` 를 테스트 안에서 가짜 응답으로 바꾼다(`unittest.mock.patch`). 실제 herdr 확인은 별도 점검 스크립트로 분리한다.
 - **범위**: `tests/test_dock_layout.py`
 - **확인**: herdr 를 끈 상태에서 `pytest tests` 가 모두 통과하는지 본다.
+
+## 결정 기록
+
+- **플러그인 로더 중복 유지 (결정: 2026-12-02)**: 일곱 플러그인의 `herdr plugin list` 로더(약 12줄)는 중복으로 둔다. 로더는 grid 를 찾기 전에 실행되어야 해서 공용 모듈로 뺄 수 없다. herdr 가 링크된 grid 경로를 환경변수로 넘겨주면 그때 로더를 지운다.
