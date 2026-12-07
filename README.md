@@ -23,6 +23,10 @@ The dock view is also available as a herdr-app mod in `herdr-app/mods/dock-grid/
 
 The mod reads the docks from `herdr-app ls`, so it works without the standalone herdr server. It does not run `src/dock_cli.py`. Usage is in [docs/mod-usage.md](docs/mod-usage.md) ([한국어](docs/mod-usage.ko.md)).
 
+### Pane grid script (copy)
+
+`scripts/start-pane-mod.bat` and `scripts/start-pane-mod.ps1` build a pane grid below the cmd pane and pick a mod for each pane. They are a copy of the script in [herdr-ai-feedbag/scripts](https://github.com/vrwolf1004/herdr-ai-feedbag/tree/main/scripts). Keep the two in sync when either changes.
+
 ## Actions
 
 | Action | What it does |
