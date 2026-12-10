@@ -4,10 +4,10 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # src/: dockgrid_core and dockgrid_extend are packages there
 
-import dock_layout
-import herdr_api
+from dockgrid_core import dock_layout
+from dockgrid_extend import herdr_api
 
 COMMANDS = ("list", "status", "reconcile", "reset", "snapshot", "policy")
 

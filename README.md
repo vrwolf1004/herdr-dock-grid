@@ -14,6 +14,8 @@ occupancy state, and the cleanup logic in one place.
 herdr plugin install vrwolf1004/herdr-dock-grid
 ```
 
+Other plugins use this repository through `herdr plugin link`, not a copy. When herdr-dock-grid is linked, a plugin uses its `dockgrid_core.dock_layout` and `dockgrid_extend.herdr_api`. Without the link, the plugin stops with a message.
+
 ## herdr-app
 
 The dock view is also available as a herdr-app mod in `herdr-app/mods/dock-grid/`. It shows the docks as a 2x2 minimap, lists the installed `herdr-*` mods, and lets you change each mod's icon and name.
@@ -21,11 +23,11 @@ The dock view is also available as a herdr-app mod in `herdr-app/mods/dock-grid/
 1. Copy `herdr-app/mods/dock-grid` to `~/.config/herdr-app/mods/dock-grid`.
 2. Open the command palette and choose "Dock grid: open".
 
-The mod reads the docks from `herdr-app ls`, so it works without the standalone herdr server. It does not run `src/dock_cli.py`. Usage is in [docs/mod-usage.md](docs/mod-usage.md) ([한국어](docs/mod-usage.ko.md)).
+The mod reads the docks from `herdr-app ls`, so it works without the standalone herdr server. It does not run `src/dockgrid_extend/dock_cli.py`. Usage is in [docs/mod-usage.md](docs/mod-usage.md) ([한국어](docs/mod-usage.ko.md)).
 
 ### Pane grid script (copy)
 
-`scripts/start-pane-mod.bat` and `scripts/start-pane-mod.ps1` build a pane grid below the cmd pane and pick a mod for each pane. They are a copy of the script in [herdr-ai-feedbag/scripts](https://github.com/vrwolf1004/herdr-ai-feedbag/tree/main/scripts). Keep the two in sync when either changes.
+`scripts/start-pane-mod.bat` and `scripts/start-pane-mod.ps1` build a pane grid below the cmd pane and pick a mod for each pane. These scripts are Windows only (cmd and PowerShell); there is no Linux or macOS equivalent. The `open-*.bat` scripts here open the herdr-ai-feedbag mod and its TUI as panes or in the current window.
 
 ## Actions
 
@@ -44,7 +46,7 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## Requirements
 
 - herdr 0.9.0 or later
-- Windows, Linux, or macOS
+- Windows, Linux, or macOS (tested only on Windows; Linux and macOS are not verified)
 - Python 3.9 or later
 
 ## Documentation

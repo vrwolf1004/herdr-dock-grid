@@ -13,6 +13,8 @@ herdr 플러그인들이 공용 `herdr-dock` 워크스페이스에서 쓰는 pan
 herdr plugin install vrwolf1004/herdr-dock-grid
 ```
 
+다른 플러그인은 복사본이 아니라 `herdr plugin link` 로 연결한 herdr-dock-grid 를 씁니다. 연결되어 있으면 플러그인은 `dockgrid_core.dock_layout` 과 `dockgrid_extend.herdr_api` 를 씁니다. 연결이 없으면 플러그인은 안내 후 종료합니다.
+
 ## 액션
 
 | 액션 | 기능 |
@@ -30,7 +32,7 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## 요구 사항
 
 - herdr 0.9.0 이상
-- Windows, Linux, macOS
+- Windows, Linux, macOS (Windows에서만 테스트; Linux·macOS 는 미검증)
 - Python 3.9 이상
 
 ## 문서

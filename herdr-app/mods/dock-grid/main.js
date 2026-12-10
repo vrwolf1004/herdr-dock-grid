@@ -3,6 +3,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle, InputState, Input } from "gpui-base";
 import { exec, theme, props, closeOverlay, openOverlay, shared, setShared, pickFiles } from "herdr";
+import { SVG_ICON, LUCIDE, docksFromLs, installedMods, pickerRows, pickerWindow, modLabel } from "./core.js";
 
 const REPO = "C:/work/app/herdr-dock-grid";
 // Identifies this herdr-app run (its process start time); changes on every restart.
@@ -14,28 +15,49 @@ const POPUP_MODS = [];
 // Opens the mod as a window, or closes it if this mod icon opened it before (the id is kept in shared state).
 // herdr-talk: open the chat window directly (no talk card first). Same terminal and window as the talk mod's Open chat.
 const TALK_ROOT = "C:/work/app/herdr-talk";
-const TALK_PY = ["-X", "utf8", TALK_ROOT + "/python/src/talk.py"];
+const TALK_SCRIPT = TALK_ROOT + "/python/src/extend/talk.py";
+const TALK_PY = ["-X", "utf8", TALK_SCRIPT];
 const HC = "C:/Users/user/AppData/Local/Programs/herdr-core/hc.exe";
 const CHAT = "herdr-talk-chat";
+// The chat window's id (from openOverlay) is kept here while the window is open. The talk-bar ✕ (dev3) should clear it.
+const TALK_KEY = "mod-open:herdr-talk";
+// A chat terminal is reusable only when it is live, has not exited (exit_code null), and runs this repo's talk.py now.
+// Same rule as herdr-talk's mod (reusable in its main.js).
+function reusable(t) {
+  if (!t || t.state !== "live" || t.exit_code !== null) return false;
+  return Array.isArray(t.argv) && t.argv.some((a) => String(a).replace(/\\/g, "/") === TALK_SCRIPT);
+}
 function openTalkChat() {
   exec(HC, ["get", CHAT, "--json"], { timeout: 15000 }).catch(() => ({ stdout: "" })).then(async (got) => {
     let id = null;
-    try { const t = JSON.parse(got.stdout); if (t.state === "live") id = t.address; } catch { /* not running yet */ }
+    let old = null;
+    try { old = JSON.parse(got.stdout); } catch { /* no terminal with that name */ }
+    if (reusable(old)) {
+      id = old.address;
+    } else if (old && old.address) {
+      // an exited terminal, or one that runs an old talk.py path: its window would stay empty
+      await exec(HC, ["kill", CHAT], { timeout: 15000 }).catch(() => null);
+      await exec(HC, ["rm", CHAT], { timeout: 15000 }).catch(() => null);
+    }
     if (!id) {
       const r = await exec(HC, ["run", "--bg", "--json", "--name", CHAT, "--no-parent", "--cwd", TALK_ROOT, "python", ...TALK_PY, "run"], { timeout: 30000 })
         .catch((e) => ({ code: 1, stdout: "", stderr: String(e) }));
       try { id = JSON.parse(r.stdout).address; } catch { id = null; }
       if (!id) return;
     }
-    openOverlay({ kind: "window", key: "herdr-talk-chat", layout: { id: "root", type: "column", children: [
+    setShared(TALK_KEY, openOverlay({ kind: "window", key: "herdr-talk-chat", layout: { id: "root", type: "column", children: [
         { id: "bar", type: "block", size: { px: 26 }, window_drag: true, content: { mod: "talk-bar" } },
         { id: "chat", type: "block", content: { terminal: id } },
-      ] }, width: 640, height: 420 });
+      ] }, width: 640, height: 420 }));
   });
 }
 
 function toggleMod(name) {
-  if (name === "herdr-talk") return openTalkChat();
+  if (name === "herdr-talk") {
+    // The chat window is open (its id is in shared state): don't open another one, only ask the person to close it with ✕.
+    if (shared(TALK_KEY)) return setShared("talk-notice", Date.now());
+    return openTalkChat();
+  }
   const key = "mod-open:" + name;
   const id = shared(key);
   if (id) {
@@ -47,10 +69,6 @@ function toggleMod(name) {
   setShared(key, openOverlay({ mod: name, kind: POPUP_MODS.includes(name) ? "popup" : "window", key: `mod-win:${name}:${session}` }));
 }
 
-// Icon file per mod (mods/dock-grid/<name>.svg); mods not listed use box.svg.
-const SVG_ICON = { "dock-grid": "grid", "herdr-radio": "radio", "herdr-tetris": "tetris", "herdr-stockpulse": "stockpulse", "herdr-devrun": "devrun" };
-// Lucide glyphs in herdr-app's icon set (the files tagged "lucide"); the right-click picker offers only these.
-const LUCIDE = ["activity", "agent", "alarm-clock", "anchor", "apple", "arrow-down", "arrow-down-left", "arrow-left", "arrow-right", "arrow-up", "arrow-up-right", "at-sign", "atom", "ban", "battery", "battery-full", "beef", "beer", "bell", "bell-off", "bluetooth", "bolt", "book", "book-open", "bookmark", "bot", "box", "box-select", "boxes", "braces", "brackets", "brain", "briefcase", "bug", "building", "building-2", "cake", "calendar", "calendar-days", "car", "carrot", "chart-bar", "chart-line", "chart-pie", "check", "check-check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "circle", "circle-alert", "circle-check", "circle-dot", "circle-x", "clipboard", "clipboard-copy", "clipboard-list", "clock", "code", "code-xml", "coffee", "command", "compass", "contact", "copy", "corner-down-right", "cpu", "download", "earth", "external-link", "factory", "file", "file-archive", "file-audio", "file-code", "file-image", "file-json", "file-text", "file-video", "filter", "flag", "flask-conical", "folder", "frown", "gauge", "git-branch", "git-commit", "git-fork", "git-merge", "git-pull-request", "globe", "hammer", "hard-drive", "hash", "heart", "home", "hospital", "hourglass", "htop", "id-card", "keyboard-music", "landmark", "laptop", "layers", "lazygit", "leaf", "less", "lightbulb", "list", "list-ordered", "mail", "make", "map", "map-pin", "meh", "memory-stick", "message-circle", "message-square", "messages", "messages-square", "microscope", "minus", "monitor", "moon", "mountain", "nano", "navigation", "notebook", "notepad-text", "package", "package-open", "paintbrush", "palette", "panel-bottom", "panel-left", "panel-right", "panel-top", "pause", "phone", "phone-call", "pin", "pin-off", "pizza", "play", "plus", "printer", "program", "redo", "refresh", "refresh-cw", "repeat", "rg", "rotate-ccw", "rotate-cw", "route", "save", "scan", "school", "scissors", "search", "send", "server", "settings", "shell", "shield", "shield-check", "shuffle", "sidebar", "skip-back", "skip-forward", "sliders-horizontal", "smartphone", "smile", "sparkles", "speaker", "square", "square-pen", "ssh", "star", "store", "sun", "sun-dim", "tablet", "terminal", "terminal-square", "thumbs-down", "thumbs-up", "timer", "trash", "trash-2", "tree-pine", "trees", "trending-down", "trending-up", "trophy", "truck", "undo", "upload", "usb", "user", "user-check", "user-plus", "users", "volume-2", "volume-x", "wand", "warehouse", "watch", "waves", "wifi", "wifi-off", "wine", "wrench", "x", "zap"];
 const HERDR_APP = "C:/Users/user/AppData/Local/Programs/herdr-app/herdr-app.exe";
 
 
@@ -72,7 +90,7 @@ export default class DockGrid extends View {
       // Mods the person added (herdr-*, not this mod); Herdr's own built-in mods are left out.
       const r = await exec("powershell", ["-NoProfile", "-Command", "(Get-ChildItem -Directory -Path (Join-Path $env:USERPROFILE '.config/herdr-app/mods')).Name"], { timeout: 15000 })
         .catch(() => ({ stdout: "" }));
-      this.mods = r.stdout.split(/\r?\n/).map((n) => n.trim()).filter((n) => n.startsWith("herdr-") && n !== "dock-grid").sort();
+      this.mods = installedMods(r.stdout);
       cx.notify();
     });
   }
@@ -90,11 +108,8 @@ export default class DockGrid extends View {
 
   picker(cx) {
     const ROW = 51; // 43px tile + 8px gap
-    const rows = [];
-    for (let i = 0; i < LUCIDE.length; i += 5) rows.push(LUCIDE.slice(i, i + 5));
-    const first = Math.floor(this.pickScroll.offset().y / ROW) * 5;
-    const start = Math.min(first + 1, LUCIDE.length);
-    const end = Math.min(first + 20, LUCIDE.length);
+    const rows = pickerRows(LUCIDE, 5);
+    const { start, end } = pickerWindow(this.pickScroll.offset().y, ROW, LUCIDE.length);
     return v_flex().gap(8)
       .child(h_flex().on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .child(Input.new(this.label).h(32).flex_1().px(10).rounded(8).border_1().border_color(theme().accent).bg(theme().background).text_size(12).text_color(theme().foreground)))
@@ -126,15 +141,7 @@ export default class DockGrid extends View {
   loadDocks(cx) {
     cx.spawn(async (cx) => {
       const r = await exec(HERDR_APP, ["ls"], { timeout: 15000 }).catch((e) => ({ stdout: "", stderr: String(e) }));
-      try {
-        const spaces = JSON.parse(r.stdout).spaces ?? [];
-        this.rows = spaces.map((s) => {
-          const terms = s.tabs.flatMap((tab) => tab.terminals);
-          return { key: s.name, live: terms.some((x) => x.status && x.status !== "idle"), registered: true, pane_id: terms[0]?.pane ?? "-" };
-        });
-      } catch {
-        this.rows = []; // no list: show nothing instead of the raw error
-      }
+      this.rows = docksFromLs(r.stdout);
       cx.notify();
     });
   }
@@ -176,7 +183,7 @@ export default class DockGrid extends View {
       const face = pic?.includes("/icons/") ? svg(pic.slice(pic.indexOf("icons/"))).size(22)
         : pic ? image(pic) : svg(`mods/dock-grid/${SVG_ICON[name] ?? "box"}.svg`).size(18);
       // Clicking a mod icon opens that mod as its own modal; clicking it again closes it.
-      const label = shared("mod-label:" + name) ?? name.replace(/^herdr-/, "");
+      const label = shared("mod-label:" + name) ?? modLabel(name);
       return tile("dock-grid-mod-" + name, face, label, name === "dock-grid").on_click(() => toggleMod(name))
         // Right-click: pick this mod's icon from the Lucide list and edit its name.
         .on_mouse_down("right", (_e, cx) => {

@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-import dock_layout
+from dockgrid_core import dock_layout
 
 
 class DockLayoutTests(unittest.TestCase):
@@ -204,15 +204,26 @@ class LegacyApiTests(unittest.TestCase):
 class DockOperationTests(unittest.TestCase):
     setUp = DockLayoutTests.setUp
 
+    @staticmethod
+    def fake_herdr(panes):
+        """herdr CLI 를 가짜로 바꾼다. 워크스페이스는 herdr-dock 하나, 그 안에 panes 를 둔다."""
+        def cli(*args, check=True):
+            if args[:2] == ("workspace", "list"):
+                return {"workspaces": [{"workspace_id": "workspace", "label": "herdr-dock"}]}
+            if args[:2] == ("pane", "list"):
+                return {"panes": panes}
+            if args[:2] == ("agent", "list"):
+                return {"agents": []}
+            raise AssertionError(f"unexpected herdr call: {args}")
+        return patch.object(dock_layout.herdr_api, "cli", side_effect=cli)
+
     def test_list_docks_reports_liveness(self):
         folder = dock_layout.plugins_folder()
         dock_layout.write_dock_marker(folder, "alive", "pane")
         dock_layout.write_dock_marker(folder, "gone", "missing")
         panes = [{"workspace_id": "workspace", "pane_id": "pane", "tokens": {}}]
 
-        with patch.object(dock_layout, "dock_workspace_ids", return_value=["workspace"]), patch.object(
-            dock_layout, "_panes_in", return_value=panes
-        ):
+        with self.fake_herdr(panes):
             docks = {dock["key"]: dock for dock in dock_layout.list_docks()}
 
         self.assertTrue(docks["alive"]["live"])
@@ -224,9 +235,7 @@ class DockOperationTests(unittest.TestCase):
         dock_layout.write_dock_marker(folder, "gone", "missing")
         panes = [{"workspace_id": "workspace", "pane_id": "pane", "tokens": {}}]
 
-        with patch.object(dock_layout, "dock_workspace_ids", return_value=["workspace"]), patch.object(
-            dock_layout, "_panes_in", return_value=panes
-        ):
+        with self.fake_herdr(panes):
             removed = dock_layout.reset_dock_state()
 
         self.assertEqual(removed, ["gone"])

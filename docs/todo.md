@@ -6,7 +6,7 @@
 
 - [ ] **공용 모듈 설치와 로드 경로를 확정한다.**
   - 모든 도크 플러그인이 동일한 `herdr-dock-grid` 버전을 사용하도록 설치·업데이트 방식을 정한다.
-  - 플러그인별 `dock_layout.py`, `herdr_api.py` 복사본은 호환 기간에만 유지하고, 제거 조건과 버전 호환 정책을 문서화한다.
+  - 플러그인별 복사본은 두지 않는다. `herdr plugin link` 로 연결된 원본만 쓰고, 연결 확인 방법과 버전 호환 정책을 문서화한다.
   - GitHub 설치본에서도 공용 플러그인 경로를 안정적으로 찾는 방법을 확인한다.
 
 - [x] **도크 상태 레지스트리를 만든다.**
@@ -25,12 +25,12 @@
   - 사용 중인 pane, sidebar pane, 다른 플러그인 pane은 정리 과정에서 절대 변경하지 않는다.
 
 - [ ] **복사본을 없애고 설치본에만 붙는다 (결정: 2026-12-02).**
-  - 플러그인의 `src/dock_layout.py`, `src/herdr_api.py` 복사본을 제거하고, 설치된 `herdr-dock-grid` 를 `installed_plugin_path` 로 찾아 붙인다.
-  - 설치본이 없으면 명확한 오류(설치 안내 포함)를 낸다. 복사본 폴백은 두지 않는다.
+  - 플러그인의 복사본(`src/dock_layout.py`, `src/herdr_api.py`)은 제거했고(2026-12-10 확인: 어느 저장소에도 없음), `herdr plugin link` 로 연결된 `herdr-dock-grid` 를 `installed_plugin_path` 로 찾아 붙인다.
+  - 연결(설치본)이 없으면 설치 안내를 담은 명확한 메시지를 내고 종료한다.
   - 붙이는 로직은 단순하게 둔다. `installed_plugin_path("herdr-dock-grid")` 로 경로를 찾고 `src` 를 `sys.path` 앞에 넣는 것이 전부다. herdr 버전과 herdr-app 버전이 서로 다를 수 있으므로 버전 협상이나 호환 검사 로직은 넣지 않는다. 공개 API 가 바뀌면 메이저 버전으로 알린다.
   - 외부 플러그인도 같은 방식으로 붙을 수 있도록 공개 API 목록과 버전 범위(`>=0.7,<0.8` 같은 형식)를 문서화하고, 공개 API 가 바뀌면 메이저 버전을 올린다.
   - 이 결정은 `docs/common-todo.md` 의 "grid 연결 여부 (선택)" 결정을 뒤집는다. 플러그인 쪽 제거는 아직 하지 않았다(아래 참고).
-  - 참고: 제거하면 설치하지 않은 상태에서 도크 플러그인이 동작하지 않는다. 복사본을 쓰는 다섯 저장소(simple-git, radio, ai-feedbag, talk, tetris)는 `C:\workpp` 에 로컬로 있고, `git status` 기준 radio 의 `docs/todo.md` 만 수정되어 있다. 함께 건드리기 전에 확인이 필요하다.
+  - 참고: 연결이 없으면 도크 플러그인은 동작하지 않는다. 2026-12-10 에 `find` 로 확인했을 때 다른 저장소에 dock_layout.py, herdr_api.py 복사본 파일은 없었다.
 
 ## P1 - 레이아웃 관리
 
@@ -76,13 +76,13 @@
 
 ## 개선 제안 (2026-10-23)
 
-공용 모듈이므로 항목은 공용 동작 중심이다. 복사본을 쓰는 플러그인은 일곱 저장소(simple-git, timekit, talk, radio, ai-feedbag, stockpulse, tetris)다.
+공용 모듈이므로 항목은 공용 동작 중심이다. 2026-10-23 당시 복사본을 쓰던 플러그인은
 
 - [x] herdr CLI 호출 제한 시간(`cli()`, `HERDR_CLI_TIMEOUT_SECONDS`). 같은 문제가 남은 경로는 아래 소스 분석 1번에 있다.
 - [x] 레지스트리 잠금 안의 herdr 호출은 의도된 설계다. 배정·초기화·정리는 같은 순간의 목록이 필요해 잠금 안에서 부르고, 보고(`list_docks`)와 스냅샷 저장은 잠금 밖에서 부른다.
 - [x] `wait_for_earlier` 삭제(호출자 없음 확인).
 - [x] 복사본과 원본 비교: `tools/check_copies.py` (같으면 0, 다르면 1).
-- [ ] 각 플러그인 테스트에서 `tools/check_copies.py` 를 부를지 정한다.
+- [ ] (취소: 링크 방식으로 바꾸면서 `tools/check_copies.py` 와 그 테스트를 2026-12-10 에 삭제했다.)
 
 ## herdr-app 버전 개선점 (mod: `herdr-app/mods/dock-grid`)
 
@@ -126,7 +126,7 @@ herdr-app 에서 도크를 보여 주는 mod(미니맵 아이콘 + 카드)의 �
 - **개선안**:
   - `installed_plugin_path` 는 `cli_timeout()` 을 쓰고, 시간 초과는 `None` 을 돌려준다(함수의 기존 계약).
   - named pipe 는 읽기·쓰기를 제한 시간으로 감싸 `HerdrError` 로 바꾼다. 구현이 어려우면 unix 경로와 같은 기준을 문서에 적고 나중에 맞춘다.
-- **범위**: `src/herdr_api.py` (`installed_plugin_path`, `_exchange_pipe`, `request`), 각 플러그인 복사본
+- **범위**: `src/dockgrid_extend/herdr_api.py` (`installed_plugin_path`, `_exchange_pipe`, `request`)
 - **확인**: 응답하지 않는 가짜 `HERDR_BIN_PATH` 와 읽기만 하는 named pipe 서버로 제한 시간 안에 `None` 또는 `HerdrError` 가 나는지 본다. 실행하지 않았다(확인 필요).
 
 ### 2. 잠금 유효 시간이 herdr 호출 시간과 겹쳐 잠금을 뺏길 수 있음 (우선순위 높음)
@@ -140,14 +140,14 @@ herdr-app 에서 도크를 보여 주는 mod(미니맵 아이콘 + 카드)의 �
 
 - **현상**: `request()` 가 `"id": f"timekit:{time.time_ns()}"` 를 쓴다(`src/herdr_api.py:140`). 공용 모듈인데 한 플러그인 이름이 들어가 있어 herdr 로그에서 요청 출처가 잘못 보인다. 복사본 일곱 개에 같은 값이 있다.
 - **개선안**: 중립 이름(`"dock-grid"` 등)으로 바꾸거나 호출자가 정하게 인자로 받는다.
-- **범위**: `src/herdr_api.py` (`request`), 각 플러그인 복사본(원본을 고친 뒤 `tools/check_copies.py` 로 맞춘다)
+- **범위**: `src/dockgrid_extend/herdr_api.py` (`request`)
 - **확인**: herdr 로그에서 요청 id 를 본다. 실행하지 않았다(확인 필요).
 
 ### 4. `cli()` 의 JSON 파싱 오류가 `HerdrError` 가 아님
 
 - **현상**: `cli()` 는 `json.loads(output)` 실패를 `ValueError` 로 올린다(`src/herdr_api.py:81`). `dock_cli.py` 는 `ValueError` 도 잡지만, 플러그인 쪽 호출자는 `HerdrError` 만 잡는 경우가 많아 잘못된 응답 하나가 처리되지 않은 예외가 된다.
 - **개선안**: 파싱 실패를 `HerdrError` 로 감싸 "실패는 `HerdrError` 하나로 온다"는 계약을 지킨다.
-- **범위**: `src/herdr_api.py` (`cli`), 복사본
+- **범위**: `src/dockgrid_extend/herdr_api.py` (`cli`)
 - **확인**: 잘못된 JSON 을 내는 가짜 실행 파일로 `cli()` 를 불러 예외 종류를 본다. 실행하지 않았다(확인 필요).
 
 ### 5. 단위 테스트 2개가 실행 중인 herdr 서버를 요구함

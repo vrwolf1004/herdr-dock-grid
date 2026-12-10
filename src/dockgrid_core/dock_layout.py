@@ -7,7 +7,7 @@ import tempfile
 import time
 from contextlib import contextmanager
 
-import herdr_api
+from dockgrid_extend import herdr_api
 
 DOCK_LABEL = "herdr-dock"
 DOCK_WAIT_SECONDS = 5

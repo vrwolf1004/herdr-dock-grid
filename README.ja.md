@@ -8,9 +8,9 @@ herdr プラグインが共有する `herdr-dock` ワークスペースの pane 
 
 ## 構成
 
-- `src/dock_layout.py`: `*.dock` マーカー（正本）、レジストリ（`herdr-dock-grid.json`）、アトミックなロック、レイアウト方針、スナップショット、管理 API
-- `src/dock_cli.py`: 管理コマンド（`list`、`status`、`reconcile`、`reset`、`snapshot`、`policy`）
-- `src/herdr_api.py`: herdr の CLI/ソケット呼び出しと、インストール済みプラグインのパス検索
+- `src/dockgrid_core/dock_layout.py`: `*.dock` マーカー（正本）、レジストリ（`herdr-dock-grid.json`）、アトミックなロック、レイアウト方針、スナップショット、管理 API
+- `src/dockgrid_extend/dock_cli.py`: 管理コマンド（`list`、`status`、`reconcile`、`reset`、`snapshot`、`policy`）
+- `src/dockgrid_extend/herdr_api.py`: herdr の CLI/ソケット呼び出しと、インストール済みプラグインのパス検索
 
 ## API (`dock_layout`)
 
@@ -48,8 +48,8 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## ルール
 
 - マーカーが正本です。レジストリはマーカーと実在する pane から再構築される補助インデックスです。詳しくは [docs/design-install-order.md](docs/design-install-order.md) を参照してください。
-- 他のプラグインは、まずインストール済みのコピー（`herdr plugin list` に表示されるローカルパス）を使い、なければ自分の `src/` のコピーを使います。共有ロジックを変えるときは、まずこのリポジトリを修正してください。
-- herdr-dock-grid への接続は任意です。接続していなくても、各プラグインは自分の `src/dock_layout.py` のコピーで動作します（複数のドックワークスペースと管理アクションは、インストール済みのコピーでのみ使えます）。
+- 他のプラグインは、コピーではなく `herdr plugin link` で接続した herdr-dock-grid を使います。接続されていれば、プラグインは `dockgrid_core.dock_layout` と `dockgrid_extend.herdr_api` を使います。接続がなければ、プラグインは案内を出して終了します。
+- herdr-dock-grid にリンクしていないと、ドックのモジュールが見つからず、プラグインは案内を出して終了します。複数のドックワークスペースと管理アクションは、インストール済みのコピーでのみ使えます。
 - ワークスペースに 4 ブロックあるとき、次のブロックは `herdr-dock2`、その次は `herdr-dock3` に配置されます。空の `herdr-dockN`（N ≥ 2）は release ではなく `reset` で閉じます。詳しくは [docs/design-multi-dock.md](docs/design-multi-dock.md) を参照してください。
 - 変更したプラグインは `herdr-plugin.toml` の `version` を上げます。
 
@@ -62,13 +62,16 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## 要件
 
 - herdr 0.9.0 以上
-- Windows、Linux、macOS
+- Windows、Linux、macOS（テストは Windows のみ。Linux と macOS は未検証）
 - Python 3.9 以上
 
 ## 開発
 
 ```sh
-python -m unittest discover -s tests -q
+# Windows
+python -X utf8 -m unittest discover -s tests -q
+# Linux / macOS
+python3 -X utf8 -m unittest discover -s tests -q
 ```
 
 状態と残作業は [docs/todo.md](docs/todo.md) を参照してください。herdr にトポロジー全体を設定する API がないため、レイアウトの復元は保留中です。

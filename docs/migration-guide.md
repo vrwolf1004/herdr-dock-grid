@@ -10,7 +10,7 @@
 이를 한 번의 호출로 바꾼다.
 
 ```python
-dock = load_dock_layout()  # 설치된 herdr-dock-grid 우선, 없으면 복사본
+dock = load_dock_layout()  # 연결된 herdr-dock-grid 를 쓴다. 없으면 안내 후 종료
 workspace_id, pane_id = dock.ensure_dock_pane(DOCK_KEY, cwd)
 ```
 
@@ -22,7 +22,7 @@ workspace_id, pane_id = dock.ensure_dock_pane(DOCK_KEY, cwd)
 - 마커(`<key>.dock`)가 기준이다. 레지스트리는 마커에서 다시 만들 수 있는 보조 색인이다.
 - 키는 `herdr-<이름>` 이다. 예외로 simple-git 의 키는 `herdr-simple-git` 이고 herdr 플러그인 ID 는 `local.simple-git` 이다.
 - 이전 전 플러그인과 이전 후 플러그인이 함께 떠도 자리가 겹치지 않는다. `wait_for_earlier` 는 호출자가 없어 지웠다.
-- 복사본 `src/dock_layout.py`, `src/herdr_api.py` 는 설치본이 없을 때의 대비용이므로 설치본 경로 탐색(`installed_plugin_path`)이 확인된 뒤에만 지운다. 복사본의 `DOCK_ORDER` 에 없는 키는 옛 복사본에서 오류가 난다.
+- 복사본은 두지 않는다. 연결된 설치본을 `installed_plugin_path` 로 찾지 못하면 플러그인은 안내 후 종료한다.
 
 ## 순서
 timekit → simple-git → talk → radio → ai-feedbag → stockpulse

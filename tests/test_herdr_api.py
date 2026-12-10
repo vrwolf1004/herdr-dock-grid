@@ -8,7 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-import herdr_api  # noqa: E402
+from dockgrid_extend import herdr_api  # noqa: E402
 
 
 def fake_herdr(folder, body):

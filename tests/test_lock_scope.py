@@ -9,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-import dock_layout  # noqa: E402
+from dockgrid_core import dock_layout  # noqa: E402
 
 REAL_REGISTRY_LOCK = dock_layout.registry_lock
 HERDR_DELAY = 0.2  # 가짜 herdr 한 번 호출에 걸리는 시간

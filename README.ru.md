@@ -8,9 +8,9 @@
 
 ## Структура
 
-- `src/dock_layout.py`: маркеры `*.dock` (источник истины), реестр (`herdr-dock-grid.json`), атомарная блокировка, политика раскладки, снимки и API управления
-- `src/dock_cli.py`: команды управления (`list`, `status`, `reconcile`, `reset`, `snapshot`, `policy`)
-- `src/herdr_api.py`: вызовы herdr CLI/сокета и поиск пути установленного плагина
+- `src/dockgrid_core/dock_layout.py`: маркеры `*.dock` (источник истины), реестр (`herdr-dock-grid.json`), атомарная блокировка, политика раскладки, снимки и API управления
+- `src/dockgrid_extend/dock_cli.py`: команды управления (`list`, `status`, `reconcile`, `reset`, `snapshot`, `policy`)
+- `src/dockgrid_extend/herdr_api.py`: вызовы herdr CLI/сокета и поиск пути установленного плагина
 
 ## API (`dock_layout`)
 
@@ -48,8 +48,8 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## Правила
 
 - Маркеры — источник истины. Реестр — вспомогательный индекс, который пересобирается по маркерам и живым панелям. См. [docs/design-install-order.md](docs/design-install-order.md).
-- Другие плагины сначала используют установленную копию (локальный путь из `herdr plugin list`), а если её нет — свою копию в `src/`. Когда меняется общая логика, сначала меняйте этот репозиторий.
-- Подключение herdr-dock-grid необязательно. Без него каждый плагин работает со своей копией `src/dock_layout.py` (несколько рабочих пространств дока и действия управления доступны только из установленной копии).
+- Другие плагины используют этот репозиторий через `herdr plugin link`, а не через копию. Если herdr-dock-grid подключён, плагин использует `dockgrid_core.dock_layout` и `dockgrid_extend.herdr_api`. Без подключения плагин завершается с сообщением.
+- Без связи с herdr-dock-grid плагин завершается с сообщением, потому что не находит модули дока. Несколько рабочих пространств дока и действия управления доступны только из установленной копии.
 - Когда в рабочем пространстве 4 блока, следующий блок идёт в `herdr-dock2`, затем в `herdr-dock3` и так далее. Пустые `herdr-dockN` (N ≥ 2) закрывает `reset`, а не release. См. [docs/design-multi-dock.md](docs/design-multi-dock.md).
 - Увеличивайте `version` в `herdr-plugin.toml` для каждого изменённого плагина.
 
@@ -62,13 +62,16 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## Требования
 
 - herdr 0.9.0 или новее
-- Windows, Linux или macOS
+- Windows, Linux или macOS (проверено только в Windows; Linux и macOS не проверены)
 - Python 3.9 или новее
 
 ## Разработка
 
 ```sh
-python -m unittest discover -s tests -q
+# Windows
+python -X utf8 -m unittest discover -s tests -q
+# Linux / macOS
+python3 -X utf8 -m unittest discover -s tests -q
 ```
 
 Состояние и оставшаяся работа: [docs/todo.md](docs/todo.md). Восстановление раскладки отложено, потому что в herdr нет установщика всей топологии.

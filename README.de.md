@@ -8,9 +8,9 @@ Gemeinsame Pane-Verwaltung und Zustandsverwaltung für den `herdr-dock`-Workspac
 
 ## Aufbau
 
-- `src/dock_layout.py`: `*.dock`-Marker (maßgeblich), Registry (`herdr-dock-grid.json`), atomare Sperre, Layout-Richtlinie, Snapshots und Verwaltungs-API
-- `src/dock_cli.py`: Verwaltungsbefehle (`list`, `status`, `reconcile`, `reset`, `snapshot`, `policy`)
-- `src/herdr_api.py`: herdr-CLI/Socket-Aufrufe und Suche des Pfads des installierten Plugins
+- `src/dockgrid_core/dock_layout.py`: `*.dock`-Marker (maßgeblich), Registry (`herdr-dock-grid.json`), atomare Sperre, Layout-Richtlinie, Snapshots und Verwaltungs-API
+- `src/dockgrid_extend/dock_cli.py`: Verwaltungsbefehle (`list`, `status`, `reconcile`, `reset`, `snapshot`, `policy`)
+- `src/dockgrid_extend/herdr_api.py`: herdr-CLI/Socket-Aufrufe und Suche des Pfads des installierten Plugins
 
 ## API (`dock_layout`)
 
@@ -48,8 +48,8 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## Regeln
 
 - Marker sind die maßgebliche Quelle. Die Registry ist ein sekundärer Index, der aus Markern und aktiven Panes neu aufgebaut wird. Siehe [docs/design-install-order.md](docs/design-install-order.md).
-- Andere Plugins verwenden zuerst die installierte Kopie (der lokale Pfad aus `herdr plugin list`) und sonst ihre eigene Kopie in `src/`. Ändert sich gemeinsame Logik, ändern Sie zuerst dieses Repository.
-- Die Verbindung zu herdr-dock-grid ist optional. Ohne sie arbeitet jedes Plugin mit seiner eigenen Kopie `src/dock_layout.py` (mehrere Dock-Workspaces und die Verwaltungsaktionen gibt es nur mit der installierten Version).
+- Andere Plugins verwenden dieses Repository über `herdr plugin link`, nicht über eine Kopie. Ist herdr-dock-grid verknüpft, nutzt ein Plugin `dockgrid_core.dock_layout` und `dockgrid_extend.herdr_api`. Ohne Verknüpfung beendet sich das Plugin mit einer Meldung.
+- Ohne Verknüpfung mit herdr-dock-grid beendet sich ein Plugin mit einer Meldung, weil es die Dock-Module nicht findet. Mehrere Dock-Workspaces und die Verwaltungsaktionen gibt es nur mit der installierten Version.
 - Hat ein Workspace 4 Blöcke, kommt der nächste Block nach `herdr-dock2`, dann `herdr-dock3` usw. Leere `herdr-dockN` (N ≥ 2) schließt `reset`, nicht release. Siehe [docs/design-multi-dock.md](docs/design-multi-dock.md).
 - Erhöhen Sie `version` in `herdr-plugin.toml` für jedes geänderte Plugin.
 
@@ -62,13 +62,16 @@ herdr plugin action invoke list-windows --plugin herdr-dock-grid
 ## Anforderungen
 
 - herdr 0.9.0 oder neuer
-- Windows, Linux oder macOS
+- Windows, Linux oder macOS (nur unter Windows getestet; Linux und macOS nicht geprüft)
 - Python 3.9 oder neuer
 
 ## Entwicklung
 
 ```sh
-python -m unittest discover -s tests -q
+# Windows
+python -X utf8 -m unittest discover -s tests -q
+# Linux / macOS
+python3 -X utf8 -m unittest discover -s tests -q
 ```
 
 Status und offene Arbeit: [docs/todo.md](docs/todo.md). Die Wiederherstellung des Layouts ist zurückgestellt, weil herdr keinen Setter für die gesamte Topologie hat.
