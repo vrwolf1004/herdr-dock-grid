@@ -39,6 +39,15 @@ class DockLayoutTests(unittest.TestCase):
         self.assertEqual(dock_layout.set_layout_policy("grid-2x2"), "grid-2x2")
         self.assertEqual(dock_layout.get_layout_policy(), "grid-2x2")
 
+    def test_policy_cli_sets_and_gets_the_policy(self):
+        from dockgrid_extend import dock_cli
+        self.assertEqual(dock_cli.run("policy", ("set", "grid-2x2")), {"layout_policy": "grid-2x2"})
+        self.assertEqual(dock_cli.run("policy"), {"layout_policy": "grid-2x2"})
+        with self.assertRaises(ValueError):
+            dock_cli.run("policy", ("set", "unknown"))
+        with self.assertRaises(ValueError):
+            dock_cli.run("policy", ("set",))
+
     def test_invalid_layout_policy_is_rejected(self):
         with self.assertRaises(ValueError):
             dock_layout.set_layout_policy("unknown")
@@ -349,6 +358,52 @@ class MultiDockTests(unittest.TestCase):
         closed = [call.args for call in cli.call_args_list]
         self.assertNotIn(("workspace", "close", "w1"), closed)
         self.assertNotIn(("workspace", "close", "w3"), closed)
+
+
+class GridSplitFocusTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        environment = patch.dict(os.environ, {"HERDR_PLUGIN_STATE_DIR": os.path.join(directory.name, "state")})
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    LAYOUT = {"layout": {
+        "area": {"x": 0, "y": 0},
+        "panes": [{"pane_id": "p1", "rect": {"x": 0, "y": 0}}],
+    }}
+
+    def split_args(self, **kwargs):
+        calls = []
+
+        def fake_cli(*args):
+            calls.append(args)
+            if args[:2] == ("pane", "layout"):
+                return self.LAYOUT
+            return {"pane": {"pane_id": "p2"}}
+
+        with patch.object(dock_layout.herdr_api, "cli", side_effect=fake_cli):
+            pane_id = dock_layout.grid_split("p1", "C:/work", **kwargs)
+        split = [call for call in calls if call[:2] == ("pane", "split")]
+        self.assertEqual(len(split), 1)
+        self.assertEqual(pane_id, "p2")
+        return split[0]
+
+    def test_default_keeps_moving_focus_to_the_new_pane(self):
+        args = self.split_args()
+        self.assertNotIn("--no-focus", args)
+        self.assertEqual(args, ("pane", "split", "p1", "--direction", "right", "--cwd", "C:/work"))
+
+    def test_focus_false_adds_no_focus(self):
+        args = self.split_args(focus=False)
+        self.assertIn("--no-focus", args)
+        self.assertEqual(args[:2], ("pane", "split"))
+
+    def test_ensure_passes_focus_down_to_the_split(self):
+        with patch.object(dock_layout, "split_for_layout_policy", return_value="p2") as split,                 patch.object(dock_layout, "dock_workspaces", return_value=[]),                 patch.object(dock_layout, "_create_dock_workspace", return_value={"workspace_id": "w1"}),                 patch.object(dock_layout, "_panes_in", return_value=[{"pane_id": "p1", "workspace_id": "w1", "label": "busy", "tokens": {}}]),                 patch.object(dock_layout, "_reconcile_registry", return_value=False),                 patch.object(dock_layout, "_remove_dead_markers"),                 patch.object(dock_layout, "_migrate_legacy_markers", return_value=False),                 patch.object(dock_layout, "herdr_api") as api:
+            api.cli.return_value = {"agents": []}
+            dock_layout.ensure_dock_pane("plugin-x", "C:/work", focus=False)
+        self.assertEqual(split.call_args.kwargs, {"focus": False})
 
 
 if __name__ == "__main__":

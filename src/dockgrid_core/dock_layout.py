@@ -10,8 +10,11 @@ from contextlib import contextmanager
 from dockgrid_extend import herdr_api
 
 DOCK_LABEL = "herdr-dock"
-DOCK_WAIT_SECONDS = 5
+DOCK_WAIT_SECONDS = 15  # 잠금을 쥔 쪽이 herdr CLI 한 번(herdr_api.CLI_TIMEOUT_SECONDS)을 기다리는 동안 버틸 만큼
 DOCK_MARKER_STALE_SECONDS = 10
+# 잠금을 쥔 쪽은 herdr 호출을 여러 번 할 수 있어 한 번의 제한 시간보다 길게 잡는다.
+# 이보다 짧으면 살아 있는 잠금을 뺏어 같은 pane 을 두 번 할당할 수 있다.
+REGISTRY_LOCK_STALE_SECONDS = 30
 REGISTRY_FILENAME = "herdr-dock-grid.json"
 LOCK_DIRECTORY_NAME = "herdr-dock-grid.lock"
 REGISTRY_VERSION = 1
@@ -152,7 +155,7 @@ def registry_lock(folder):
             break
         except FileExistsError:
             try:
-                stale = time.time() - os.path.getmtime(path) >= DOCK_MARKER_STALE_SECONDS
+                stale = time.time() - os.path.getmtime(path) >= REGISTRY_LOCK_STALE_SECONDS
                 if stale:
                     os.rmdir(path)
                     continue
@@ -414,7 +417,8 @@ def reconcile_dock_state():
         return registry["docks"].copy()
 
 
-def grid_split(anchor, cwd):
+def grid_split(anchor, cwd, focus=True):
+    """anchor 옆에 pane 을 나눈다. focus=False 면 새 pane 으로 포커스를 옮기지 않는다 (기본은 기존처럼 옮긴다)."""
     layout = herdr_api.cli("pane", "layout", "--pane", anchor)["layout"]
     area = layout["area"]
     corners = {}
@@ -433,7 +437,10 @@ def grid_split(anchor, cwd):
         target, direction = bottom_left, "right"
     else:
         target, direction = anchor, "down"
-    split = herdr_api.cli("pane", "split", target, "--direction", direction, "--cwd", cwd)
+    args = ["pane", "split", target, "--direction", direction, "--cwd", cwd]
+    if not focus:
+        args.append("--no-focus")
+    split = herdr_api.cli(*args)
     return split["pane"]["pane_id"]
 
 
@@ -449,9 +456,9 @@ def pick_pane(panes, agent_panes, claimed):
     return free[0] if free else None
 
 
-def split_for_layout_policy(policy, anchor, cwd):
+def split_for_layout_policy(policy, anchor, cwd, focus=True):
     if policy == DEFAULT_LAYOUT_POLICY:
-        return grid_split(anchor, cwd)
+        return grid_split(anchor, cwd, focus=focus)
     raise herdr_api.HerdrError(f"unsupported layout policy {policy!r}")
 
 
@@ -460,8 +467,8 @@ def _create_dock_workspace(label, folder):
     return {"workspace_id": created["workspace"]["workspace_id"], "label": label}
 
 
-def ensure_dock_pane(key, cwd):
-    """Allocate or recover the pane assigned to a dock plugin."""
+def ensure_dock_pane(key, cwd, focus=True):
+    """Allocate or recover the pane assigned to a dock plugin. focus=False keeps focus where it is when a new pane is split."""
     _validate_key(key)
     folder = plugins_folder()
     with registry_lock(folder):
@@ -499,7 +506,7 @@ def ensure_dock_pane(key, cwd):
                     anchor = next((pane["pane_id"] for pane in workspace_panes_ if not is_sidebar(pane)), None)
                     if used >= max_docks or anchor is None:
                         continue
-                    pane_id = split_for_layout_policy(policy, anchor, cwd)
+                    pane_id = split_for_layout_policy(policy, anchor, cwd, focus=focus)
                 workspace_id = candidate
                 break
             if workspace_id is None:
