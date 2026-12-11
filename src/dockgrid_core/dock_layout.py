@@ -10,8 +10,11 @@ from contextlib import contextmanager
 from dockgrid_extend import herdr_api
 
 DOCK_LABEL = "herdr-dock"
-DOCK_WAIT_SECONDS = 5
+DOCK_WAIT_SECONDS = 15  # 잠금을 쥔 쪽이 herdr CLI 한 번(herdr_api.CLI_TIMEOUT_SECONDS)을 기다리는 동안 버틸 만큼
 DOCK_MARKER_STALE_SECONDS = 10
+# 잠금을 쥔 쪽은 herdr 호출을 여러 번 할 수 있어 한 번의 제한 시간보다 길게 잡는다.
+# 이보다 짧으면 살아 있는 잠금을 뺏어 같은 pane 을 두 번 할당할 수 있다.
+REGISTRY_LOCK_STALE_SECONDS = 30
 REGISTRY_FILENAME = "herdr-dock-grid.json"
 LOCK_DIRECTORY_NAME = "herdr-dock-grid.lock"
 REGISTRY_VERSION = 1
@@ -152,7 +155,7 @@ def registry_lock(folder):
             break
         except FileExistsError:
             try:
-                stale = time.time() - os.path.getmtime(path) >= DOCK_MARKER_STALE_SECONDS
+                stale = time.time() - os.path.getmtime(path) >= REGISTRY_LOCK_STALE_SECONDS
                 if stale:
                     os.rmdir(path)
                     continue

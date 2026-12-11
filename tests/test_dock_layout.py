@@ -39,6 +39,15 @@ class DockLayoutTests(unittest.TestCase):
         self.assertEqual(dock_layout.set_layout_policy("grid-2x2"), "grid-2x2")
         self.assertEqual(dock_layout.get_layout_policy(), "grid-2x2")
 
+    def test_policy_cli_sets_and_gets_the_policy(self):
+        from dockgrid_extend import dock_cli
+        self.assertEqual(dock_cli.run("policy", ("set", "grid-2x2")), {"layout_policy": "grid-2x2"})
+        self.assertEqual(dock_cli.run("policy"), {"layout_policy": "grid-2x2"})
+        with self.assertRaises(ValueError):
+            dock_cli.run("policy", ("set", "unknown"))
+        with self.assertRaises(ValueError):
+            dock_cli.run("policy", ("set",))
+
     def test_invalid_layout_policy_is_rejected(self):
         with self.assertRaises(ValueError):
             dock_layout.set_layout_policy("unknown")

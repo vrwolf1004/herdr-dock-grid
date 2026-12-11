@@ -38,7 +38,8 @@
   - 현재 `DOCK_ORDER`와 split 순서를 코드 상수에서 분리한다.
   - 기본 정책은 호환성을 위해 2x2를 유지하되, 등록 순서와 새 플러그인 추가가 복사본 수정 없이 가능해야 한다.
   - 지원 가능한 pane 수를 넘을 때의 동작을 명시한다. 예: 빈 pane 재사용, 새 행/열 생성, 사용자 확인.
-  - [ ] 남은 작업: `LAYOUT_POLICIES` 에는 `grid-2x2` 하나뿐이고 `set_layout_policy` 를 부를 CLI 명령이 없다(`dock_cli.py` 의 `policy` 는 조회만 한다). `policy set <name>` 을 추가하거나 정책 정의를 설정 파일로 옮기고, 새 정책마다 `split_for_layout_policy` 에 분기를 넣는다. 확인: `policy set` 후 `policy` 가 새 값을 돌려주고 모르는 이름은 거부되는지 테스트한다.
+  - [x] `dock_cli.py policy set <name>` 추가 (2026-12-11). 모르는 이름과 인자 누락은 거부하며 `tests/test_dock_layout.py` 로 확인했다.
+  - [ ] 새 정책을 추가하려면 `LAYOUT_POLICIES` 와 `split_for_layout_policy` 에 분기를 넣는다. 정책 정의를 설정 파일로 옮기는 것은 아직 하지 않았다.
 
 - [ ] **레이아웃 저장·복원과 마이그레이션을 구현한다.**
   - [x] 현재 pane topology를 버전 관리 스냅샷으로 저장·조회한다.
@@ -160,3 +161,10 @@ herdr-app 에서 도크를 보여 주는 mod(미니맵 아이콘 + 카드)의 �
 ## 결정 기록
 
 - **플러그인 로더 중복 유지 (결정: 2026-12-02)**: 일곱 플러그인의 `herdr plugin list` 로더(약 12줄)는 중복으로 둔다. 로더는 grid 를 찾기 전에 실행되어야 해서 공용 모듈로 뺄 수 없다. herdr 가 링크된 grid 경로를 환경변수로 넘겨주면 그때 로더를 지운다.
+
+## 2026-12-11 점검 반영 (worker 회신 기준)
+
+- [x] **herdr CLI 호출 제한 시간**: `herdr_api.cli()` 와 `installed_plugin_path()` 모두 `CLI_TIMEOUT_SECONDS`(10초) 제한이 있다. 이전 메모의 "제한 없음" 은 낡은 내용이다.
+- [x] **레지스트리 잠금 stale 기준 분리**: 잠금 stale 기준이 CLI 제한 시간과 같아(10초) 살아 있는 잠금을 뺏길 수 있었다. `REGISTRY_LOCK_STALE_SECONDS = 30`, `DOCK_WAIT_SECONDS = 15` 로 분리했다. 실제 herdr 부하에서는 확인하지 않았다.
+- [ ] **도크 pane 분할의 포커스 차이**: `dock_layout.grid_split` 의 split 에는 `--no-focus` 가 없고, stockpulse 의 `grid_split` 에만 있다 (`stockpulse.py:133`). 공용 경로를 쓰는 플러그인이 분할 때 포커스를 옮길 수 있다. 공용 함수에 옵션을 넣을지 정한다.
+- [ ] **플러그인 쪽 복사본 정리**: radio·timekit·simple-git·feedbag 의 `ensure_intro`, `keep_at_bottom`, `is_sidebar` 중복은 아직 남아 있다 (각 저장소 todo 에 파일:줄 기재).
