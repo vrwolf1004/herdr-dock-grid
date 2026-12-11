@@ -67,6 +67,11 @@
   - 등록된 도크 목록, 표시/숨김, 위치 초기화, 레이아웃 초기화를 최소 기능으로 검토한다.
   - UI는 공용 상태 레지스트리와 수명주기 API가 안정화된 뒤에 추가한다.
 
+## 결정 기록 (2026-12-11)
+
+- [x] **`--no-focus` 적용 범위 (결정: 기본값 유지, 호출처 변경 없음)**: `grid_split`, `split_for_layout_policy`, `ensure_dock_pane` 의 `focus` 기본값은 `True`(기존 포커스 이동)로 둔다. 7개 호출처(`radio.py:545`, `timekit.py:337`, `simple-git dock.py:377`, `feedbag.py:187`, `stockpulse.py:211`, `talk.py:195`, `tetris plugin.py:162`)는 바꾸지 않는다.
+- [ ] **재결정 조건**: 실제 herdr 에서 `pane split --no-focus` 가 포커스를 유지하는지 확인한 뒤 호출처 적용을 다시 정한다. 확인 방법: 도크 블록을 `focus=False` 로 띄운 뒤 입력 중이던 pane 에 포커스가 남는지 본다.
+
 ## 검증 기준
 
 - [ ] 공용 모듈 설치본 사용과 fallback 경로 각각에서 도크 플러그인을 동시에 시작해도 pane이 겹치지 않는다.
@@ -166,5 +171,8 @@ herdr-app 에서 도크를 보여 주는 mod(미니맵 아이콘 + 카드)의 �
 
 - [x] **herdr CLI 호출 제한 시간**: `herdr_api.cli()` 와 `installed_plugin_path()` 모두 `CLI_TIMEOUT_SECONDS`(10초) 제한이 있다. 이전 메모의 "제한 없음" 은 낡은 내용이다.
 - [x] **레지스트리 잠금 stale 기준 분리**: 잠금 stale 기준이 CLI 제한 시간과 같아(10초) 살아 있는 잠금을 뺏길 수 있었다. `REGISTRY_LOCK_STALE_SECONDS = 30`, `DOCK_WAIT_SECONDS = 15` 로 분리했다. 실제 herdr 부하에서는 확인하지 않았다.
-- [ ] **도크 pane 분할의 포커스 차이**: `dock_layout.grid_split` 의 split 에는 `--no-focus` 가 없고, stockpulse 의 `grid_split` 에만 있다 (`stockpulse.py:133`). 공용 경로를 쓰는 플러그인이 분할 때 포커스를 옮길 수 있다. 공용 함수에 옵션을 넣을지 정한다.
+- [x] **도크 pane 분할 포커스 옵션 (공용 함수)**: `grid_split(anchor, cwd, focus=True)`, `split_for_layout_policy(..., focus=True)`, `ensure_dock_pane(key, cwd, focus=True)` 에 옵션을 추가했다. `focus=False` 면 split 에 `--no-focus` 를 붙인다 (`src/dockgrid_core/dock_layout.py`). 기본값은 기존 동작(포커스 이동)이다. 근거 테스트: `GridSplitFocusTests` 3개 (`tests/test_dock_layout.py`). 34 tests OK.
+  - 미확인: 실제 herdr 에서 `pane split --no-focus` 가 포커스를 유지하는지. 확인 방법: 도크 블록을 `focus=False` 로 띄운 뒤 입력 중이던 pane 에 포커스가 남는지 본다.
+  - 호출처 적용은 아래 "결정 필요" 절.
+
 - [ ] **플러그인 쪽 복사본 정리**: radio·timekit·simple-git·feedbag 의 `ensure_intro`, `keep_at_bottom`, `is_sidebar` 중복은 아직 남아 있다 (각 저장소 todo 에 파일:줄 기재).
